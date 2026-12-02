@@ -617,6 +617,7 @@
     .group-mode .group-only { display: block; }
     .group-hint { font-size: 11px; color: rgba(255,255,255,0.4); line-height: 1.5; margin-top: 6px; }
     .group-hint b { color: var(--green-light); }
+    .greenfee-hint { font-size: 11px; font-weight: 700; color: #ffb74d; line-height: 1.5; margin-top: 6px; }
     .tee-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .tee-preset {
       padding: 6px 12px; border-radius: 16px; cursor: pointer;
@@ -986,7 +987,8 @@
 
       <div class="admin-form-group" id="greenfee-group">
         <label class="admin-label">그린피 *</label>
-        <input class="admin-input" id="admin-greenfee" placeholder="예) 150,000" oninput="formatMoney(this)" inputmode="numeric" />
+        <input class="admin-input" id="admin-greenfee" placeholder="예) 150,000" oninput="formatMoney(this)" inputmode="numeric" aria-describedby="greenfee-hint" />
+        <div class="greenfee-hint" id="greenfee-hint">⚠️ 실제 그린피를 꼭 기재해 주세요 (50,000원~300,000원)</div>
       </div>
 
       <input type="hidden" id="admin-kakao" value="https://open.kakao.com/o/gMGNFtah" />
@@ -2744,6 +2746,11 @@ ${formatKoTime(tc.pmTime)}이 맞나요?
   if (currentJoinType === 'field' && (!greenfee || !frontCourse || !backCourse)) {
     showToast('필드 조인은 그린피·전반·후반 코스를 모두 입력해주세요'); return;
   }
+  // 그린피 범위 (100원·10,000,000원 같은 엉터리 값 방지). formatMoney 가 콤마를 넣으므로 숫자만 뽑아 검사
+  if (currentJoinType === 'field' && !isValidGreenfee(greenfee)) {
+    showToast('그린피는 50,000원~300,000원 사이로 입력해 주세요');
+    document.getElementById('admin-greenfee').focus(); return;
+  }
 
   const isGroup = currentRoundMode === 'group';
   if (isGroup) {
@@ -3731,6 +3738,11 @@ window.kakaoShare = function(id) {
 };
 
 // ── 금액 포맷 ─────────────────────────────────────────
+const GREENFEE_MIN = 50000, GREENFEE_MAX = 300000;
+function isValidGreenfee(val) {
+  const n = Number(String(val || '').replace(/[^\d]/g, ''));
+  return n >= GREENFEE_MIN && n <= GREENFEE_MAX;
+}
 window.formatMoney = function(el) {
   const raw = el.value.replace(/[^\d]/g, '');
   el.value = raw ? raw.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '';
